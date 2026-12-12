@@ -153,8 +153,8 @@ function defineRivaMode(CodeMirror) {
 
     CodeMirror.defineMode('riva', (config, parserConfig) => {
         const htmlMode = CodeMirror.getMode(config, {
-            name: 'htmlmixed',
             ...(parserConfig || {}),
+            name: 'htmlmixed',
         })
         const tagMode = CodeMirror.getMode(config, 'riva-tags')
 
