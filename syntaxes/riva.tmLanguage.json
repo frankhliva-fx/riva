@@ -1,0 +1,295 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Riva",
+  "scopeName": "text.html.riva",
+  "fileTypes": ["riva", "rhtml"],
+  "patterns": [
+    { "include": "#markup-comment" },
+    { "include": "#print-raw" },
+    { "include": "#print-expr" },
+    { "include": "#print-runtime" },
+    { "include": "#print-static" },
+    { "include": "#tag-func" },
+    { "include": "#tag-block-open" },
+    { "include": "#tag-block-mid" },
+    { "include": "#tag-block-close" },
+    { "include": "#tag-let" },
+    { "include": "#tag-invoke" },
+    { "include": "text.html.basic" }
+  ],
+  "repository": {
+    "markup-comment": {
+      "name": "comment.block.riva",
+      "begin": "\\{#\\*",
+      "end": "\\*#\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.comment.end.riva" }
+      }
+    },
+    "print-raw": {
+      "name": "meta.tag.riva.print.raw",
+      "begin": "\\{!",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        { "include": "#expression" }
+      ]
+    },
+    "print-expr": {
+      "name": "meta.tag.riva.print.expr",
+      "begin": "\\{=",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        { "include": "#expression" }
+      ]
+    },
+    "print-runtime": {
+      "name": "meta.tag.riva.print.runtime",
+      "begin": "\\{\\$",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        { "include": "#expression-after-sigil" }
+      ]
+    },
+    "print-static": {
+      "name": "meta.tag.riva.print.static",
+      "begin": "\\{@",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        { "include": "#expression-after-sigil" }
+      ]
+    },
+    "tag-func": {
+      "name": "meta.tag.riva.func",
+      "begin": "\\{(?=func\\s)",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        {
+          "match": "\\bfunc\\b",
+          "name": "keyword.control.riva"
+        },
+        {
+          "match": "->",
+          "name": "keyword.operator.arrow.riva"
+        },
+        { "include": "#expression" }
+      ]
+    },
+    "tag-block-open": {
+      "name": "meta.tag.riva.block",
+      "begin": "\\{(?=(?:for|if|elif|else\\s+if|match|with|sub)\\b)",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        {
+          "match": "\\b(?:for|if|elif|else\\s+if|match|with|sub|in|to|downto)\\b",
+          "name": "keyword.control.riva"
+        },
+        { "include": "#expression" }
+      ]
+    },
+    "tag-block-mid": {
+      "name": "meta.tag.riva.block",
+      "match": "\\{(else)\\}",
+      "captures": {
+        "0": { "name": "punctuation.definition.tag.riva" },
+        "1": { "name": "keyword.control.riva" }
+      }
+    },
+    "tag-block-close": {
+      "name": "meta.tag.riva.block",
+      "match": "\\{/((?:for|if|with|match|sub))\\}",
+      "captures": {
+        "0": { "name": "punctuation.definition.tag.riva" },
+        "1": { "name": "keyword.control.riva" }
+      }
+    },
+    "tag-let": {
+      "name": "meta.tag.riva.let",
+      "begin": "\\{(?=let\\s)",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        {
+          "match": "\\blet\\b",
+          "name": "keyword.control.riva"
+        },
+        { "include": "#expression" }
+      ]
+    },
+    "tag-invoke": {
+      "name": "meta.tag.riva.invoke",
+      "begin": "\\{(?=([A-Za-z_][A-Za-z0-9_]*)\\s*\\()",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.riva" }
+      },
+      "patterns": [
+        {
+          "match": "\\b(?!if|for|let|func|sub|match|with)([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "name": "entity.name.function.riva"
+        },
+        { "include": "#expression" }
+      ]
+    },
+    "expression-after-sigil": {
+      "patterns": [
+        {
+          "match": "([A-Za-z_][A-Za-z0-9_]*)((?:\\.[A-Za-z_][A-Za-z0-9_]*)*)((?::(?:index|key|isFirst|isLast|isOdd|isEven))?)",
+          "captures": {
+            "1": { "name": "variable.other.riva" },
+            "2": { "name": "variable.other.property.riva" },
+            "3": { "name": "variable.other.meta.riva" }
+          }
+        },
+        { "include": "#expression" }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        { "include": "#expr-comment-block" },
+        { "include": "#expr-comment-line" },
+        { "include": "#string-double" },
+        { "include": "#string-single" },
+        { "include": "#pipe" },
+        { "include": "#runtime-var" },
+        { "include": "#static-var" },
+        { "include": "#number" },
+        { "include": "#keywords" },
+        { "include": "#operators" },
+        { "include": "#function-name" }
+      ]
+    },
+    "expr-comment-block": {
+      "name": "comment.block.riva",
+      "begin": "#\\*",
+      "end": "\\*#",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.comment.end.riva" }
+      }
+    },
+    "expr-comment-line": {
+      "name": "comment.line.number-sign.riva",
+      "match": "#(?!\\*)[^}\\r\\n]*"
+    },
+    "string-double": {
+      "name": "string.quoted.double.riva",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.riva" }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.riva",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "string-single": {
+      "name": "string.quoted.single.riva",
+      "begin": "'",
+      "end": "'",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.riva" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.riva" }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.riva",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "pipe": {
+      "match": "\\|>",
+      "name": "keyword.operator.pipe.riva"
+    },
+    "runtime-var": {
+      "match": "\\$([A-Za-z_][A-Za-z0-9_]*)((?:\\.[A-Za-z_][A-Za-z0-9_]*)*)((?::(?:index|key|isFirst|isLast|isOdd|isEven))?)",
+      "captures": {
+        "0": { "name": "variable.other.runtime.riva" },
+        "1": { "name": "variable.other.riva" },
+        "2": { "name": "variable.other.property.riva" },
+        "3": { "name": "variable.other.meta.riva" }
+      }
+    },
+    "static-var": {
+      "match": "@([A-Za-z_][A-Za-z0-9_]*)((?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
+      "captures": {
+        "0": { "name": "variable.other.static.riva" },
+        "1": { "name": "variable.other.riva" },
+        "2": { "name": "variable.other.property.riva" }
+      }
+    },
+    "number": {
+      "match": "\\b\\d+(?:\\.\\d+)?\\b",
+      "name": "constant.numeric.riva"
+    },
+    "keywords": {
+      "match": "\\b(?:true|false|nil|null|let|if|then|else|match|with|for|in|to|downto|start)\\b",
+      "name": "keyword.control.riva"
+    },
+    "operators": {
+      "match": "==|<>|!=|<=|>=|<|>|\\+|\\-|\\*|/|%|=|,|\\(|\\)",
+      "name": "keyword.operator.riva"
+    },
+    "function-name": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+      "name": "entity.name.function.riva"
+    }
+  }
+}
