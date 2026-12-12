@@ -26,7 +26,9 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "codemirror",
+    "syntaxes"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -34,7 +36,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./codemirror": "./codemirror/riva.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
