@@ -25,7 +25,7 @@ Everything outside `{...}` tags is treated as plain text and copied as-is. Stand
 
 ### Printing & Escaping
 
-```latte
+```riva
 {$name}                     <!-- Auto-escaped in 'html' mode; shorthand for {=$name} -->
 {$product.name}             <!-- Property access -->
 {$Shop.Company}             <!-- Resolves longest matching key first, then walks properties -->
@@ -44,7 +44,7 @@ Everything outside `{...}` tags is treated as plain text and copied as-is. Stand
 
 ### Variables (`let`)
 
-```latte
+```riva
 {let $tax = 0.2}
 {let $total = $price * (1 + $tax)}
 ```
@@ -55,7 +55,7 @@ Bindings behave like `const` — they are block-scoped, immutable, and don't pro
 
 Iterates over both arrays and plain objects:
 
-```latte
+```riva
 {for $product in $products}
   <div>{$product:index}. {$product:key} {$product.name}</div>
 {/for}
@@ -76,7 +76,7 @@ Iterates over both arrays and plain objects:
 
 **Numeric ranges (both ends inclusive):**
 
-```latte
+```riva
 {for $i = 1 to 3}
   <div>{$i}.</div>
 {/for}
@@ -89,13 +89,13 @@ Iterates over both arrays and plain objects:
 
 ### Conditions (`if`)
 
-```latte
+```riva
 {if $item |> isArray}
   ...
 {/if}
 ```
 
-```latte
+```riva
 {if isArray($item)}
   ...
 {elif $item <> nil}
@@ -110,7 +110,7 @@ Iterates over both arrays and plain objects:
 
 Simple switch without fall-through. Comparison uses `==`. `{with _}` matches anything else. Without it, the result is an empty string.
 
-```latte
+```riva
 {match $status}
   {with "active"}Online{/with}
   {with "banned"}Blocked{/with}
@@ -122,7 +122,7 @@ Simple switch without fall-through. Comparison uses `==`. `{with _}` matches any
 
 A `sub` renders template text. `{if}`, `{for}`, and `{match}` inside it work as on the page. The result is inserted as-is, without a second escape.
 
-```latte
+```riva
 {sub card($title, $price)}
   <h2>{$title}</h2>
   <p>{$price}</p>
@@ -135,7 +135,7 @@ A `sub` renders template text. `{if}`, `{for}`, and `{match}` inside it work as 
 
 A `func` returns a value. The body has no curly braces: `let`, then one expression. `if`, `match`, and `for` are expressions too.
 
-```latte
+```riva
 {func total($price, $qty) -> $price * $qty}
 
 {func label($price, $qty) ->
@@ -169,7 +169,7 @@ A `func` returns a value. The body has no curly braces: `let`, then one expressi
 
 Pass values through filters using `|>`. The left-hand value is passed as the **last** argument, as in F#. That works for a built-in helper and for a `func`. Pipes work inside any expression (`print`, `let`, `if`, `for`).
 
-```latte
+```riva
 {$name |> trim |> toUpper}
 {$count |> sprintf "[%d items]"}
 ```
@@ -218,7 +218,7 @@ Comments are stripped at parse time and never appear in the output. Block commen
 
 Use these between template text and tags:
 
-```latte
+```riva
 {#*} Hide this whole block from the template {*#}
 <p>{$name}</p>
 ```
@@ -227,7 +227,7 @@ Use these between template text and tags:
 
 The same comment syntax works in **any** expression (`{=…}`, `{$…}`, `{let}`, `{if}`, `{func}` bodies, pipes, …):
 
-```latte
+```riva
 {=$price + 1 # one-line comment}
 
 {=$price #* block comment *# + tax}
@@ -247,7 +247,7 @@ The same comment syntax works in **any** expression (`{=…}`, `{$…}`, `{let}`
 
 `@` marks a **static** (bake-time) var. `$` stays **runtime**. You can mix them in one expression. Filters and helpers always run when the expression is evaluated at `render` (unless the whole print was reduced to plain text).
 
-```latte
+```riva
 {@Date}                          <!-- static var -->
 {@Shop.Company}                  <!-- dotted static var -->
 {@name |> toUpper}               <!-- bake the value; filter runs at render -->
