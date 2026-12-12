@@ -207,6 +207,7 @@ function defineRivaMode(CodeMirror) {
                         || after === '='
                         || after === '!'
                         || after === '/'
+                        || after === '#'
                         || /[A-Za-z_]/.test(after)
                     ) {
                         stream.next()
@@ -216,6 +217,12 @@ function defineRivaMode(CodeMirror) {
                     }
                 }
 
+                // Always advance at least one char (plain `{` in CSS, etc.).
+                // Breaking on `{` without consuming caused "failed to advance stream".
+                if (stream.eol()) {
+                    return null
+                }
+                stream.next()
                 while (stream.eol() === false) {
                     if (stream.match('{#*', false) || stream.match('{', false)) {
                         break
