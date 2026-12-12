@@ -14,6 +14,7 @@
  *   import 'codemirror/mode/htmlmixed/htmlmixed.js'
  *   import EasyMDE from 'easymde'
  *   import { registerRivaMode } from '@kingmakersas/riva/codemirror'
+ *   import '@kingmakersas/riva/codemirror/riva.css'
  *
  *   registerRivaMode(CodeMirror)
  *

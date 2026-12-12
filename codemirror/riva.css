@@ -1,0 +1,49 @@
+/**
+ * Default CodeMirror 5 token colors for the Riva mode.
+ * Import after EasyMDE / CodeMirror CSS:
+ *   import '@kingmakersas/riva/codemirror/riva.css'
+ */
+
+.CodeMirror .cm-riva-tag,
+.CodeMirror .cm-bracket {
+    color: #cf222e;
+    font-weight: 600;
+}
+
+.CodeMirror .cm-keyword {
+    color: #0550ae;
+    font-weight: 600;
+}
+
+.CodeMirror .cm-variable-2 {
+    color: #953800;
+}
+
+.CodeMirror .cm-variable-3 {
+    color: #8250df;
+}
+
+.CodeMirror .cm-variable {
+    color: #24292f;
+}
+
+.CodeMirror .cm-builtin {
+    color: #6639ba;
+}
+
+.CodeMirror .cm-operator {
+    color: #0550ae;
+}
+
+.CodeMirror .cm-string {
+    color: #0a3069;
+}
+
+.CodeMirror .cm-number {
+    color: #0550ae;
+}
+
+.CodeMirror .cm-comment {
+    color: #6e7781;
+    font-style: italic;
+}

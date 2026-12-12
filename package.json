@@ -1,6 +1,6 @@
 {
   "name": "@kingmakersas/riva",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "description": "Lightweight, expression-oriented template engine that compiles templates into JavaScript functions.",
   "license": "BSD-3-Clause",
   "author": "Frank Hliva",
@@ -19,7 +19,8 @@
   ],
   "type": "module",
   "sideEffects": [
-    "./codemirror/riva.js"
+    "./codemirror/riva.js",
+    "./codemirror/riva.css"
   ],
   "engines": {
     "node": ">=20"
@@ -39,7 +40,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./codemirror": "./codemirror/riva.js"
+    "./codemirror": "./codemirror/riva.js",
+    "./codemirror/riva.css": "./codemirror/riva.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

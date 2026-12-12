@@ -281,6 +281,37 @@ Rules:
 * A pure `{@Date}` print becomes plain text in the baked source (HTML-escaped in `html` mode).
 * If you skip bake, `@` vars still resolve at `render` from the data you pass (same lookup as `$`).
 
+## Editor highlighting (EasyMDE / CodeMirror 5)
+
+The package ships a CodeMirror 5 mode and a small token theme for HTML + Riva tags (`.riva` / `.rhtml` style templates).
+
+```ts
+import CodeMirror from 'codemirror'
+import 'codemirror/addon/mode/overlay.js'
+import 'codemirror/mode/htmlmixed/htmlmixed.js'
+import EasyMDE from 'easymde'
+import { registerRivaMode } from '@kingmakersas/riva/codemirror'
+import '@kingmakersas/riva/codemirror/riva.css'
+
+registerRivaMode(CodeMirror)
+
+const editor = new EasyMDE({
+  element: document.getElementById('template'),
+  spellChecker: false,
+})
+editor.codemirror.setOption('mode', 'riva')
+```
+
+### Checklist
+
+1. Install peer pieces: EasyMDE + CodeMirror 5 `overlay` and `htmlmixed` (xml / javascript / css come with it).
+2. Call `registerRivaMode(CodeMirror)` on the **same** CodeMirror instance EasyMDE uses.
+3. After `new EasyMDE(...)`, set `editor.codemirror.setOption('mode', 'riva')` — EasyMDE defaults to `gfm`.
+4. Import `@kingmakersas/riva/codemirror/riva.css` (or your own theme). Without CSS, tokens stay black even when the mode works.
+5. In DevTools, `{$Date}` / `{if` should sit in spans with `cm-variable-2` / `cm-keyword` / `cm-bracket`. Missing classes → mode not active. Classes without color → missing CSS.
+
+TextMate grammar for editors / future GitHub Linguist lives in `syntaxes/riva.tmLanguage.json`.
+
 ## Security
 
 Templates are parsed into an AST and compiled strictly from the supported expression subset — template authors cannot inject or execute arbitrary JavaScript.
