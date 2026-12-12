@@ -1,4 +1,5 @@
 import type { AstNode } from './Ast.js';
+import { skipMarkupComment, skipTrivia } from './Comments.js';
 import { parseExpression } from './Expression.js';
 import { parseFuncBody } from './Value.js';
 
@@ -14,6 +15,10 @@ class TemplateParser {
     parseBlock(stoppers: string[] = []): AstNode[] {
         const nodes: AstNode[] = [];
         while (this.index < this.source.length) {
+            if (this.source.startsWith('{#*}', this.index)) {
+                this.index = skipMarkupComment(this.source, this.index + 4);
+                continue;
+            }
             if (this.isMarkupStart()) {
                 const tag = this.peekTag();
                 if (tag && stoppers.some((item) => tagStartsWith(tag, item))) {
@@ -45,7 +50,13 @@ class TemplateParser {
 
     private isMarkupStart(): boolean {
         if (this.source[this.index] !== '{') return false;
-        if (this.source.startsWith('{$', this.index) || this.source.startsWith('{!', this.index)) {
+        if (
+            this.source.startsWith('{$', this.index)
+            || this.source.startsWith('{!', this.index)
+            || this.source.startsWith('{@', this.index)
+            || this.source.startsWith('{=', this.index)
+            || this.source.startsWith('{#*}', this.index)
+        ) {
             return true;
         }
         const tag = this.peekTag();
@@ -55,10 +66,16 @@ class TemplateParser {
 
     private parseTag(): AstNode {
         if (this.source.startsWith('{!', this.index)) {
-            return this.parsePrint(true);
+            return this.parsePrint('raw');
         }
         if (this.source.startsWith('{$', this.index)) {
-            return this.parsePrint(false);
+            return this.parsePrint('runtime');
+        }
+        if (this.source.startsWith('{@', this.index)) {
+            return this.parsePrint('static');
+        }
+        if (this.source.startsWith('{=', this.index)) {
+            return this.parsePrint('expr');
         }
         const tag = this.readTagContent();
         if (tag.startsWith('let ')) {
@@ -85,22 +102,34 @@ class TemplateParser {
         throw new Error(`Unknown tag "{${tag}}"`);
     }
 
-    private parsePrint(raw: boolean): AstNode {
-        const open = raw ? '{!' : '{$';
+    private parsePrint(kind: 'runtime' | 'raw' | 'static' | 'expr'): AstNode {
+        const open =
+            kind === 'raw'
+                ? '{!'
+                : kind === 'static'
+                    ? '{@'
+                    : kind === 'expr'
+                        ? '{='
+                        : '{$';
+        const brace = this.index;
         this.index += open.length;
         const start = this.index;
-        while (this.index < this.source.length && this.source[this.index] !== '}') {
-            this.index += 1;
-        }
-        if (this.source[this.index] !== '}') {
+        const end = findClosingBrace(this.source, brace + 1);
+        if (end < 0) {
             throw new Error('Unterminated print expression');
         }
-        const body = this.source.slice(start, this.index).trim();
-        this.index += 1;
+        const body = this.source.slice(start, end).trim();
+        this.index = end + 1;
+        const expression =
+            kind === 'runtime'
+                ? parseExpression(rewritePrintBody(body, '$'))
+                : kind === 'static'
+                    ? parseExpression(rewritePrintBody(body, '@'))
+                    : parseExpression(body);
         return {
             kind: 'print',
-            raw,
-            expression: parseExpression(raw ? body : rewritePrintBody(body)),
+            raw: kind === 'raw',
+            expression,
         };
     }
 
@@ -248,6 +277,10 @@ class TemplateParser {
 
     private skipWhitespaceText(): void {
         while (this.index < this.source.length) {
+            if (this.source.startsWith('{#*}', this.index)) {
+                this.index = skipMarkupComment(this.source, this.index + 4);
+                continue;
+            }
             if (this.isMarkupStart()) return;
             if (/\s/.test(this.source[this.index] ?? '') === false) return;
             this.index += 1;
@@ -256,7 +289,13 @@ class TemplateParser {
 
     private peekTag(): string | undefined {
         if (this.source[this.index] !== '{') return undefined;
-        if (this.source.startsWith('{$', this.index) || this.source.startsWith('{!', this.index)) {
+        if (
+            this.source.startsWith('{$', this.index)
+            || this.source.startsWith('{!', this.index)
+            || this.source.startsWith('{@', this.index)
+            || this.source.startsWith('{=', this.index)
+            || this.source.startsWith('{#*}', this.index)
+        ) {
             return undefined;
         }
         const end = findClosingBrace(this.source, this.index + 1);
@@ -285,11 +324,11 @@ class TemplateParser {
     }
 }
 
-function rewritePrintBody(body: string): string {
+function rewritePrintBody(body: string, sigil: '$' | '@'): string {
     const trimmed = body.trim();
-    if (trimmed.startsWith('$')) return trimmed;
+    if (trimmed.startsWith('$') || trimmed.startsWith('@')) return trimmed;
     if (/^[A-Za-z_][A-Za-z0-9_]*\s*\(/.test(trimmed)) return trimmed;
-    return `$${trimmed}`;
+    return `${sigil}${trimmed}`;
 }
 
 function parseParamList(source: string): string[] {
@@ -307,7 +346,15 @@ function parseParamList(source: string): string[] {
 function findClosingBrace(source: string, start: number): number {
     let depth = 1;
     let quote = '';
-    for (let index = start; index < source.length; index += 1) {
+    let index = start;
+    while (index < source.length) {
+        if (quote === '') {
+            const next = skipTrivia(source, index, { stopLineAt: '}' });
+            if (next !== index) {
+                index = next;
+                continue;
+            }
+        }
         const char = source[index] ?? '';
         if (quote !== '') {
             if (char === '\\') {
@@ -315,20 +362,26 @@ function findClosingBrace(source: string, start: number): number {
                 continue;
             }
             if (char === quote) quote = '';
+            index += 1;
             continue;
         }
         if (char === '"' || char === "'") {
             quote = char;
+            index += 1;
             continue;
         }
         if (char === '{') {
             depth += 1;
+            index += 1;
             continue;
         }
         if (char === '}') {
             depth -= 1;
             if (depth === 0) return index;
+            index += 1;
+            continue;
         }
+        index += 1;
     }
     return -1;
 }

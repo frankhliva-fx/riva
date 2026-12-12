@@ -1,4 +1,5 @@
 import type { Expr, FuncLet } from './Ast.js';
+import { skipTrivia } from './Comments.js';
 import { parseExpression } from './Expression.js';
 
 const STOP_WORDS = ['downto', 'then', 'else', 'with', 'start', 'match', 'let', 'for', 'if', 'to'];
@@ -175,9 +176,7 @@ class ValueParser {
     }
 
     private skip(): void {
-        while (this.peek() === ' ' || this.peek() === '\t' || this.peek() === '\n' || this.peek() === '\r') {
-            this.index += 1;
-        }
+        this.index = skipTrivia(this.source, this.index);
     }
 
     private error(message: string): Error {
@@ -190,6 +189,13 @@ function scanPlainEnd(source: string, start: number): number {
     let depth = 0;
     let quote = '';
     while (index < source.length) {
+        if (quote === '') {
+            const next = skipTrivia(source, index);
+            if (next !== index) {
+                index = next;
+                continue;
+            }
+        }
         const char = source[index] ?? '';
         if (quote !== '') {
             if (char === '\\') {

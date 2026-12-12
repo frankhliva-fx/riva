@@ -202,4 +202,87 @@ describe('Template', () => {
         assert.equal(fallback.render({ aaa: 'abc' }), 'A');
         assert.equal(fallback.render({ aaa: 'zzz' }), 'Other');
     });
+
+    it('treats {$abc} as shorthand for {=$abc}', () => {
+        const short = Template.compile('{$name}', { mode: 'text' });
+        const full = Template.compile('{=$name}', { mode: 'text' });
+        assert.equal(short.render({ name: 'Ada' }), 'Ada');
+        assert.equal(full.render({ name: 'Ada' }), 'Ada');
+    });
+
+    it('prints @ static vars at render when not baked', () => {
+        const view = Template.compile('{@Date} {@Shop.Company}', { mode: 'text' });
+        assert.equal(view.render({ Date: '1. 1. 2026', 'Shop.Company': 'Acme' }), '1. 1. 2026 Acme');
+    });
+
+    it('bakes static vars and leaves filters for render', () => {
+        const baked = Template.bakeStaticExprs('{@name |> toUpper} {$suffix}', { name: 'ada' }, { mode: 'text' });
+        assert.equal(baked, '{="ada" |> toUpper} {$suffix}');
+        const view = Template.compile(baked, { mode: 'text' });
+        assert.equal(view.render({ suffix: '!' }), 'ADA !');
+    });
+
+    it('bakes mixed @ and $ pipe args', () => {
+        const baked = Template.bakeStaticExprs(
+            '{@abc |> sprintf $fmt}',
+            { abc: 'hi' },
+            { mode: 'text' },
+        );
+        assert.equal(baked, '{="hi" |> sprintf $fmt}');
+        const view = Template.compile(baked, { mode: 'text' });
+        assert.equal(view.render({ fmt: '[%s]' }), '[hi]');
+    });
+
+    it('bakes pure {@Date} to plain text', () => {
+        const baked = Template.bakeStaticExprs('Hello {@Date}', { Date: '12. 4. 2026' }, { mode: 'text' });
+        assert.equal(baked, 'Hello 12. 4. 2026');
+    });
+
+    it('escapes baked pure text in html mode', () => {
+        const baked = Template.bakeStaticExprs('{@name}', { name: '<b>' }, { mode: 'html' });
+        assert.equal(baked, '&lt;b&gt;');
+    });
+
+    it('throws when a baked static var is missing', () => {
+        assert.throws(
+            () => Template.bakeStaticExprs('{@Missing}', {}, { mode: 'text' }),
+            /Missing static var "@Missing"/,
+        );
+    });
+
+
+    it('strips markup comments', () => {
+        const view = Template.compile('A{#*} ignore {*#}B{$name}', { mode: 'text' });
+        assert.equal(view.render({ name: 'X' }), 'ABX');
+    });
+
+    it('allows expression line and block comments', () => {
+        const view = Template.compile('{=$a + 1 # trailing}{=$b #* mid *# + 2}', { mode: 'text' });
+        assert.equal(view.render({ a: 3, b: 4 }), '46');
+    });
+
+    it('keeps # inside string literals', () => {
+        assert.equal(Template.compile('{="cena #1"}', { mode: 'text' }).render(), 'cena #1');
+        assert.equal(
+            Template.compile('{=$title |> sprintf "item # %s"}', { mode: 'text' }).render({ title: 'A' }),
+            'item # A',
+        );
+    });
+
+    it('allows comments inside func bodies', () => {
+        const view = Template.compile(
+            `{func name($status) ->
+                # one-line note
+                #* block
+                   note *#
+                match $status
+                with "active" -> "Online"
+                with _ -> "Off"
+            }{name($status)}`,
+            { mode: 'text' },
+        );
+        assert.equal(view.render({ status: 'active' }), 'Online');
+        assert.equal(view.render({ status: 'x' }), 'Off');
+    });
+
 });

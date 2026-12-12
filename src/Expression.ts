@@ -1,4 +1,5 @@
 import type { BinaryOp, Expr } from './Ast.js';
+import { skipTrivia } from './Comments.js';
 
 export type CompileEnv = {
     funcs: ReadonlySet<string>
@@ -230,7 +231,10 @@ class ExpressionParser {
             return { kind: 'number', value: this.readNumber() };
         }
         if (char === '$') {
-            return this.readPath();
+            return this.readPath('runtime');
+        }
+        if (char === '@') {
+            return this.readPath('static');
         }
         if (char === '(') {
             this.index += 1;
@@ -255,8 +259,8 @@ class ExpressionParser {
         throw this.error(`Unexpected "${ident}"`);
     }
 
-    private readPath(): Expr {
-        this.expect('$');
+    private readPath(stage: 'runtime' | 'static'): Expr {
+        this.expect(stage === 'static' ? '@' : '$');
         const parts = [this.readIdent()];
         while (this.peek() === '.') {
             this.index += 1;
@@ -267,13 +271,16 @@ class ExpressionParser {
             this.index += 1;
             meta = this.readIdent();
         }
+        if (stage === 'static') {
+            return { kind: 'path', parts, meta, stage: 'static' };
+        }
         return { kind: 'path', parts, meta };
     }
 
     private isPrimaryStart(): boolean {
         this.skip();
         const char = this.peek();
-        return char === "'" || char === '"' || char === '$' || char === '('
+        return char === "'" || char === '"' || char === '$' || char === '@' || char === '('
             || (char >= '0' && char <= '9')
             || isIdentStart(char);
     }
@@ -359,9 +366,7 @@ class ExpressionParser {
     }
 
     private skip(): void {
-        while (this.peek() === ' ' || this.peek() === '\t' || this.peek() === '\n' || this.peek() === '\r') {
-            this.index += 1;
-        }
+        this.index = skipTrivia(this.source, this.index);
     }
 
     private error(message: string): Error {

@@ -26,12 +26,19 @@ Everything outside `{...}` tags is treated as plain text and copied as-is. Stand
 ### Printing & Escaping
 
 ```latte
-{$name}                     <!-- Auto-escaped in 'html' mode -->
-{!$rawHtml}                 <!-- Raw output (no HTML escaping) -->
+{$name}                     <!-- Auto-escaped in 'html' mode; shorthand for {=$name} -->
 {$product.name}             <!-- Property access -->
 {$Shop.Company}             <!-- Resolves longest matching key first, then walks properties -->
+{=$name}                    <!-- Explicit expression print -->
+{=$a + 1}                   <!-- Any expression -->
+{="abc" |> toUpper}         <!-- Expression starting with a literal -->
+{!$rawHtml}                 <!-- Raw output (no HTML escaping) -->
+{!"abc" |> toUpper}         <!-- Raw expression print (any expression, no escaping) -->
 ```
 
+* **`{$…}`** is shorthand for **`{=$…}`** (the rewrite adds `$` when needed).
+* **`{=…}`** prints any expression as written (string literals, pipes, math, …) and escapes in `html` mode.
+* **`{!…}`** is the raw counterpart: same expressions, no HTML escaping. Write `{!"abc"}` or `{!$html}` — **not** `{!="abc"}` / `{!=$html}` (`=` is only the escaped expression opener, not a flag after `!`).
 * **`html` mode (default):** Escapes output automatically unless you use `{!...}` or pipe through `noEscape`.
 * **`text` mode:** Never escapes anything.
 
@@ -196,6 +203,83 @@ const view = Template.compile('{$price |> money "EUR"}', {
 ```
 
 ---
+
+
+---
+
+
+---
+
+## Comments
+
+Comments are stripped at parse time and never appear in the output. Block comments do **not** nest. `#` inside string literals is plain text, not a comment. Inside a `{…}` tag, a `#` line comment stops before the closing `}` so the tag can still end on the same line (`{=$a + 1 # note}`).
+
+### Markup comments
+
+Use these between template text and tags:
+
+```latte
+{#*} Hide this whole block from the template {*#}
+<p>{$name}</p>
+```
+
+### Expression comments
+
+The same comment syntax works in **any** expression (`{=…}`, `{$…}`, `{let}`, `{if}`, `{func}` bodies, pipes, …):
+
+```latte
+{=$price + 1 # one-line comment}
+
+{=$price #* block comment *# + tax}
+
+{func label($status) ->
+  # one-line
+  #*
+    block comment
+  *#
+  match $status
+  with "active" -> "Online"
+  with _ -> "Off"
+}
+```
+
+## Baked Static Vars
+
+`@` marks a **static** (bake-time) var. `$` stays **runtime**. You can mix them in one expression. Filters and helpers always run when the expression is evaluated at `render` (unless the whole print was reduced to plain text).
+
+```latte
+{@Date}                          <!-- static var -->
+{@Shop.Company}                  <!-- dotted static var -->
+{@name |> toUpper}               <!-- bake the value; filter runs at render -->
+{@abc |> sprintf $fmt}           <!-- @abc baked, $fmt runtime -->
+{$abc |> sprintf @fmt}           <!-- reverse mix -->
+```
+
+`{@Date}` is shorthand for `{=@Date}`, same idea as `{$name}` → `{=$name}`.
+
+### `Template.bakeStaticExprs`
+
+Call this when you want static values frozen early (for example when creating a CMS article from a template). It returns a new template **source** string:
+
+```ts
+const baked = Template.bakeStaticExprs(
+  'Signed {@Date}. Hello {@name |> toUpper} {$suffix}',
+  { Date: '12. 4. 2026', name: 'ada' },
+  { mode: 'text' },
+)
+// => 'Signed 12. 4. 2026. Hello {="ada" |> toUpper} {$suffix}'
+
+Template.compile(baked, { mode: 'text' }).render({ suffix: '!' })
+// => 'Signed 12. 4. 2026. Hello ADA !'
+```
+
+Rules:
+
+* `@` paths are replaced with literals (`string` / `number` / `boolean` / `null`).
+* Missing `@` vars throw.
+* Pipes / helpers are **not** executed during bake; they stay in the source for `render`.
+* A pure `{@Date}` print becomes plain text in the baked source (HTML-escaped in `html` mode).
+* If you skip bake, `@` vars still resolve at `render` from the data you pass (same lookup as `$`).
 
 ## Security
 

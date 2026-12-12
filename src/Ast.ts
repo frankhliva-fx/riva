@@ -93,7 +93,7 @@ export type Expr =
     | { kind: 'string'; value: string }
     | { kind: 'boolean'; value: boolean }
     | { kind: 'null' }
-    | { kind: 'path'; parts: string[]; meta?: string }
+    | { kind: 'path'; parts: string[]; meta?: string; stage?: 'runtime' | 'static' }
     | { kind: 'call'; name: string; args: Expr[] }
     | { kind: 'unary'; op: '!' | '-'; argument: Expr }
     | { kind: 'binary'; op: BinaryOp; left: Expr; right: Expr }

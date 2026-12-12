@@ -1,6 +1,7 @@
 import type { TemplateMode } from './Ast.js';
 import { parseTemplate } from './Parser.js';
 import { createRuntime, type Runtime } from './Runtime.js';
+import { bakeStaticExprs as bakeSource } from './BakeStatic.js';
 import { compileNodes } from './TemplateCompiler.js';
 
 export type TemplateOptions = {
@@ -34,6 +35,14 @@ export class Template {
             cache.set(key, renderFn);
         }
         return new Template(renderFn, mode, createRuntime(options.helpers));
+    }
+
+    static bakeStaticExprs(
+        source: string,
+        data: Record<string, unknown>,
+        options: TemplateOptions = {},
+    ): string {
+        return bakeSource(source, data, options.mode ?? 'html');
     }
 
     render(data: Record<string, unknown> = {}): string {
